@@ -12,6 +12,7 @@ studiya karuselini Avtopilot orqali Meta KARUSEL reklamasi sifatida chiqarish.
 """
 import json
 import os
+os.environ["META_ADS_MANAGEMENT"] = "1"  # 2026-12: bu test reklama BOSHQARUVI kodini sinaydi (u standart o'chiq; o'chiq holat -- test_ads_management_disabled_offline.py)
 import sys
 import tempfile
 import unittest.mock as mock
