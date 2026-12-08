@@ -73,7 +73,7 @@
           {{ {'paused': '⏸', 'warned': '⚠️', 'resumed': '▶️'}.get(act, '') }} {{ e.ad_name }}
         </strong>
         <span style="display:inline-flex; gap:8px; align-items:center">
-          {% if e.can_resume %}
+          {% if e.can_resume and ads_management_enabled() %}
           <form method="post" action="{{ url_for('resume_auto_paused_ad', ad_id=e.ad_id) }}" style="margin:0" onsubmit="return confirm('{{ t('dashboard.auto_pause_resume_confirm') }}')">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm toggle-all-btn-outline" style="padding:3px 10px; font-size:12px">{{ t('dashboard.auto_pause_resume') }}</button>

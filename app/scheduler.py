@@ -672,6 +672,8 @@ def job_watch_cycle() -> dict:
          bir xil xavfsizlik naqshi).
 
     Qaytaradi: {"owner": <matn>, <company_id>: <matn>, ...}."""
+    if not meta_api.ads_management_enabled():
+        return {"skipped": "reklama boshqaruvi o'chirilgan (META_ADS_MANAGEMENT)"}
     results: dict = {}
     # Xato yo'lida (`_mark_meta_reauth_required`) ham kerak -- shuning uchun
     # ENG BOSHIDA (ilgari pastda edi -> UnboundLocalError).
@@ -804,6 +806,8 @@ def job_cpl_hard_kill() -> dict:
     bir xil xavfsizlik naqshi: boshqa kompaniyaning xarajat/reklama
     ma'lumoti begona Telegram guruhiga chiqib ketmasligi kerak). Kompaniya
     o'z guruhini hali sozlamagan bo'lsa xabar shunchaki YUBORILMAYDI."""
+    if not meta_api.ads_management_enabled():
+        return {"skipped": "reklama boshqaruvi o'chirilgan (META_ADS_MANAGEMENT)"}
     try:
         overall = orchestrator.enforce_cpl_hard_kill_all_companies()
     except Exception as e:
@@ -1682,9 +1686,15 @@ def start_scheduler(app) -> None:
     scheduler.add_job(job_admin_report, CronTrigger(hour=9, minute=0, timezone=TIMEZONE), id="admin-report")
     scheduler.add_job(job_payme_autopay, CronTrigger(hour=7, minute=0, timezone=TIMEZONE), id="payme-autopay")  # 2026-09, kunlik hisobotdan OLDIN -- muddati tugagan/tugayotgan kompaniyalar avtomatik to'lansin
     scheduler.add_job(job_trial_expiry_warning, CronTrigger(hour=8, minute=0, timezone=TIMEZONE), id="trial-expiry-warning")  # 2026-09, payme-autopay'dan keyin, kunlik hisobotdan oldin
-    scheduler.add_job(job_watch_cycle, CronTrigger(minute=5, timezone=TIMEZONE), id="watch")  # har soatning 5-daqiqasida
+    # 2026-12, egasi qarori: Replix reklamani BOSHQARMAYDI (meta_api.ADS_MANAGEMENT_ENABLED
+    # ga qarang) -- soatlik "AI audit + avtomatik tuzatish" va CPL avto-pauza
+    # ishga tushirilmaydi. Lid tortish, hisobotlar va byudjet ogohlantirishi qoladi.
+    if meta_api.ads_management_enabled():
+        scheduler.add_job(job_watch_cycle, CronTrigger(minute=5, timezone=TIMEZONE), id="watch")  # har soatning 5-daqiqasida
+        scheduler.add_job(job_cpl_hard_kill, CronTrigger(minute="*/15", timezone=TIMEZONE), id="cpl-hard-kill")  # LLM'siz, tez CPL xavfsizlik qatlami
+    else:
+        logger.info("Reklama boshqaruvi o'chirilgan: 'watch' va 'cpl-hard-kill' vazifalari ishga tushirilmadi")
     scheduler.add_job(job_budget_check, CronTrigger(hour="*/4", minute=10, timezone=TIMEZONE), id="budget")
-    scheduler.add_job(job_cpl_hard_kill, CronTrigger(minute="*/15", timezone=TIMEZONE), id="cpl-hard-kill")  # LLM'siz, tez CPL xavfsizlik qatlami
     scheduler.add_job(job_lead_sync, CronTrigger(minute="*/15", timezone=TIMEZONE), id="lead-sync")
     scheduler.add_job(job_deliver_webhooks, CronTrigger(minute="*/5", timezone=TIMEZONE), id="crm-webhook-out")  # 2026-09, "Marketplace" -- AI xarajatisiz, tez-tez xavfsiz
     scheduler.add_job(job_standing_tasks, CronTrigger(minute="*/5", timezone=TIMEZONE), id="standing-tasks")

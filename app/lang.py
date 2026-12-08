@@ -2516,6 +2516,7 @@ _APP_STRINGS = [
     ("company_edit.updated_flash", "'{name}' yangilandi.", "«{name}» обновлена.", "'{name}' updated."),
 
     # ---- app.py: module_required() -- eng ko'p ko'rinadigan ruxsat/tarif xabarlari ----
+    ("common.ads_management_disabled", "Replix reklama hisobini boshqarmaydi — faqat kelgan lidlarni tortib oladi. Reklamani Meta Ads Manager'da boshqaring.", "Replix не управляет рекламным кабинетом — только забирает входящих лидов. Управляйте рекламой в Meta Ads Manager.", "Replix doesn't manage the ad account — it only pulls incoming leads. Manage your ads in Meta Ads Manager."),
     ("common.no_module_access_flash", "Bu bo'limga kirish huquqingiz yo'q. Administratorga murojaat qiling.", "У вас нет доступа к этому разделу. Обратитесь к администратору.", "You don't have access to this section. Contact your administrator."),
     ("common.not_in_plan_flash", "Bu bo'lim \"{plan_name}\" tarifingizda mavjud emas. Ko'proq imkoniyat uchun tarifni yangilang.", "Этот раздел недоступен в вашем тарифе «{plan_name}». Обновите тариф для получения дополнительных возможностей.", "This section isn't available on your \"{plan_name}\" plan. Upgrade your plan for more features."),
     ("common.not_in_plan_flash_short", "Bu bo'lim \"{plan_name}\" tarifingizda mavjud emas.", "Этот раздел недоступен в вашем тарифе «{plan_name}».", "This section isn't available on your \"{plan_name}\" plan."),
