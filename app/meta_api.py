@@ -259,7 +259,47 @@ def _get(path: str, params: dict | None = None, token: str | None = None) -> dic
     raise MetaAPIError({"message": "Meta bilan bog'lanib bo'lmadi (qayta urinishlar tugadi)."})
 
 
+# ---------------------------------------------------------------------------
+# 2026-12, egasi qarori ("toliq target boshqarishga ruhsatini toxtat toliq va
+# faqat kelgan leadlarni tortib olsin, boshqaruvni olib tashla"): Replix
+# reklama hisobini BOSHQARMAYDI -- kampaniya/adset/reklama yaratish, yoqish/
+# o'chirish, byudjet, auditoriya, kreativ, forma yaratish TAQIQLANGAN. Bu
+# taqiq eng pastki qatlamda (har bir Meta POST'i shu yerdan o'tadi), shuning
+# uchun hech qaysi sahifa, Telegram buyrug'i, AI yoki fon vazifasi uni
+# chetlab o'ta olmaydi. Faqat reklamaga TEGMAYDIGAN yozuvlar ochiq:
+#   /events          -- Conversions API (lid sifati signali, reklamani o'zgartirmaydi)
+#   /messages        -- Instagram/Facebook xabarga javob (CRM chat)
+#   /subscribed_apps -- sahifani xabar webhook'iga obuna qilish
+# Qayta yoqish faqat egasi qarori bilan: META_ADS_MANAGEMENT=1.
+# ---------------------------------------------------------------------------
+ADS_MANAGEMENT_ENABLED = os.environ.get("META_ADS_MANAGEMENT", "").strip().lower() in ("1", "true", "yes")
+_NON_MANAGEMENT_POST_SUFFIXES = ("/events", "/messages", "/subscribed_apps")
+ADS_MANAGEMENT_DISABLED_MESSAGE = (
+    "Replix reklama hisobini boshqarmaydi -- faqat kelgan lidlarni tortib oladi. "
+    "Reklamani Meta Ads Manager'da o'zingiz boshqaring."
+)
+
+
+class AdsManagementDisabled(MetaAPIError):
+    """Reklamani o'zgartiruvchi so'rov bloklandi (META_ADS_MANAGEMENT o'chiq)."""
+
+
+def ads_management_enabled() -> bool:
+    return ADS_MANAGEMENT_ENABLED
+
+
+def _assert_ads_write_allowed(path: str) -> None:
+    if ADS_MANAGEMENT_ENABLED:
+        return
+    clean = (path or "").split("?", 1)[0].rstrip("/")
+    if clean.endswith(_NON_MANAGEMENT_POST_SUFFIXES):
+        return
+    logger.warning("META POST %s bloklandi: reklama boshqaruvi o'chirilgan", _redact_path(path))
+    raise AdsManagementDisabled({"message": ADS_MANAGEMENT_DISABLED_MESSAGE, "code": "ads_management_disabled"})
+
+
 def _post(path: str, data: dict, token: str | None = None) -> dict:
+    _assert_ads_write_allowed(path)
     # Graph API forma-encoded POST so'rovlarida object/array parametrlar
     # (targeting, creative, rename_options va h.k.) JSON-string ko'rinishida
     # yuborilishi kerak — shuning uchun dict/list qiymatlarni avtomatik
@@ -298,6 +338,7 @@ def _post_multipart(path: str, data: dict, files: dict, token: str | None = None
     qayta uriniladi; Meta javob qaytargan bo'lsa darhol to'xtaydi, aks holda
     bitta rasm ikki marta yuklanib ketishi mumkin). `files` -- `requests`
     formatida: {"filename": (name, bytes, content_type)}."""
+    _assert_ads_write_allowed(path)
     payload = {
         k: (json.dumps(v) if isinstance(v, (dict, list)) else v)
         for k, v in (data or {}).items()

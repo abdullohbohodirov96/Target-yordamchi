@@ -364,7 +364,7 @@
          tasdiqlaydi va Meta'ga chiqaradi. Ruxsat -- 'target' moduli (Sinov
          tarifida ham ochiladi: reja tuzish ishlaydi, nashr esa tarif/ulanish
          bo'lmasa sahifaning o'zida tushuntiriladi). #}
-      {% if has_module(current_user, 'target') %}
+      {% if has_module(current_user, 'target') and ads_management_enabled() %}
       <a href="{{ url_for('autopilot_list') }}" class="nav-item {{ 'active' if request.endpoint in _autopilot_eps }}" data-tooltip="{{ t('shell.nav_autopilot_tip') }}" aria-label="{{ t('shell.nav_autopilot') }}">
         <span class="nav-icon">{{ navicon('autopilot') }}</span><span class="nav-text">{{ t('shell.nav_autopilot') }}</span>
       </a>
@@ -606,7 +606,7 @@
         {% if current_user.role == 'admin' %}
         <a href="{{ url_for('settings_business_profile') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_business_profile' }}"><span>{{ t('shell.sub_business_profile') }}</span></a>
         {% if has_module(current_user, 'target') %}<a href="{{ url_for('settings_brand_kit') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_brand_kit' }}"><span>{{ t('shell.sub_brand_kit') }}</span></a>{% endif %}
-        <a href="{{ url_for('settings_cpl') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_cpl' }}"><span>{{ t('shell.sub_cpl') }}</span></a>
+        {% if ads_management_enabled() %}<a href="{{ url_for('settings_cpl') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_cpl' }}"><span>{{ t('shell.sub_cpl') }}</span></a>{% endif %}
         <a href="{{ url_for('settings_telegram') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_telegram' }}"><span>{{ t('shell.sub_telegram') }}</span></a>
         <a href="{{ url_for('settings_modules') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_modules' }}"><span>{{ t('shell.sub_modules') }}</span></a>
         <a href="{{ url_for('settings_ai') }}" class="page-subnav-item {{ 'active' if request.endpoint == 'settings_ai' }}"><span>{{ t('shell.sub_ai') }}</span></a>

@@ -1,6 +1,6 @@
 """test_guide_and_paths_offline.py -- PLAN 7-bosqich: Qo'llanma (/qollanma)
 va bosh sahifadagi "Kim uchun" (biznes egasi / targetolog) bo'limi.
-  1. /qollanma mehmonga ham ochiq, 3 tilda 10 bo'lim, tarjima kaliti ochiq emas.
+  1. /qollanma mehmonga ham ochiq, 3 tilda 8 bo'lim (reklama boshqaruvi o'chiq -- CPL/Avtopilot yashirin), tarjima kaliti ochiq emas.
   2. Kirgan foydalanuvchiga har bo'limda ilovadagi sahifaga "Ochish" havolasi
      (barcha endpoint'lar mavjud).
   3. Obunasi tugagan kompaniya ham qo'llanmani ochadi.
@@ -44,7 +44,9 @@ for code in ("uz", "ru", "en"):
     body = r.get_data(as_text=True)
     texts, secs = guide_content.sections_for(code, trial)
     check(f"/qollanma [{code}] mehmonga 200", r.status_code == 200, str(r.status_code))
-    check(f"/qollanma [{code}] 10 bo'lim", body.count('class="card gd-sec"') == 10, str(body.count('class="card gd-sec"')))
+    # 2026-12: reklama boshqaruvi o'chiq -- CPL va Avtopilot bo'limlari yashiriladi (10 - 2).
+    check(f"/qollanma [{code}] 8 bo'lim (boshqaruv bo'limlarisiz)", body.count('class="card gd-sec"') == 8, str(body.count('class="card gd-sec"')))
+    check(f"/qollanma [{code}] Avtopilot/CPL bo'limi yo'q", 'id="avtopilot"' not in body and 'id="cpl"' not in body)
     check(f"/qollanma [{code}] sinov kunlari plans.py'dan", f"{trial}" in secs[0]["steps"][0] and "{trial_days}" not in body)
     check(f"/qollanma [{code}] mehmonga 'Ochish' yo'q", texts["open"] + " →" not in body)
     for key in texts:

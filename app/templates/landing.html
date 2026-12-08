@@ -174,7 +174,7 @@
       </ul>
       <div class="lp-path-cta">
         <a href="{{ url_for('signup', plan='trial') }}" class="btn{{ '' if key == 'owner' else ' btn-ghost' }}">{{ t('paths.cta_trial') }}</a>
-        <a href="{{ url_for('guide_page') }}#{{ 'lidlar' if key == 'owner' else 'avtopilot' }}" class="lp-path-link">{{ t('paths.cta_guide') }} →</a>
+        <a href="{{ url_for('guide_page') }}#{{ 'lidlar' if key == 'owner' else ('avtopilot' if ads_management_enabled() else 'kreativ') }}" class="lp-path-link">{{ t('paths.cta_guide') }} →</a>
       </div>
     </div>
     {% endfor %}

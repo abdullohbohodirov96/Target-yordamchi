@@ -603,6 +603,32 @@ def _company_meta_creds(company) -> tuple[str | None, str | None]:
     return None, None
 
 
+# 2026-12, egasi qarori: Replix reklamani boshqarmaydi (meta_api.ADS_MANAGEMENT_ENABLED).
+# Reklama yaratish/yoqish/o'zgartirish sahifalari yopiladi va menyudan olinadi;
+# Meta darajasidagi himoya (`meta_api._assert_ads_write_allowed`) baribir qoladi.
+_ADS_MANAGEMENT_ENDPOINTS = {"settings_cpl", "resume_auto_paused_ad", "creative_target_create"}
+
+
+def _is_ads_management_endpoint(endpoint: "str | None") -> bool:
+    return bool(endpoint) and (endpoint.startswith("autopilot_") or endpoint in _ADS_MANAGEMENT_ENDPOINTS)
+
+
+@app.before_request
+def _block_ads_management_pages():
+    if meta_api.ads_management_enabled() or not _is_ads_management_endpoint(request.endpoint):
+        return None
+    if not current_user.is_authenticated:
+        return None  # kirmagan mehmonni `login_required` login sahifasiga yuboradi
+    msg = lang_module.translate("common.ads_management_disabled", getattr(g, "lang", lang_module.DEFAULT_LANG))
+    if request.path.startswith("/avtopilot/api/") or request.accept_mimetypes.best == "application/json" or request.is_json:
+        return jsonify({"ok": False, "error": msg, "error_code": "ads_management_disabled"}), 403
+    flash(msg, "info")
+    return redirect(url_for("dashboard"))
+
+
+app.jinja_env.globals["ads_management_enabled"] = meta_api.ads_management_enabled
+
+
 def module_required(key: str):
     """Berilgan bo'lim (masalan "dashboard", "analytics") uchun kirish
     huquqini tekshiradi -- ADMIN uchun har doim ochiq, MENEJER uchun faqat
@@ -3504,6 +3530,9 @@ def guide_page():
     """PLAN 7-bosqich: ochiq (mehmon ham ko'radi) qadamma-qadam qo'llanma.
     Kirgan foydalanuvchiga har bo'limda ilovadagi tegishli sahifaga tugma."""
     texts, sections = guide_content.sections_for(g.lang, plans.PLANS["trial"].period_days or 7)
+    if not meta_api.ads_management_enabled():
+        # Reklama boshqaruvi o'chirilgan -- Avtopilot bo'limi qo'llanmada ko'rsatilmaydi.
+        sections = [sec for sec in sections if not _is_ads_management_endpoint(sec.get("endpoint"))]
     for sec in sections:
         try:
             sec["url"] = url_for(sec["endpoint"]) if current_user.is_authenticated else None
@@ -9478,7 +9507,7 @@ def _creative_urls(asset, from_autopilot: "str | None") -> dict:
         "export_pdf": url_for("creative_export_pdf", asset_id=asset.id),
         "list": url_for("creative_list"), "templates": url_for("creative_templates_gallery"), "new": url_for("creative_new"),
         "brand_settings": url_for("settings_brand_kit"), "brand_logo": url_for("brand_logo_file"), "pricing": url_for("pricing"),
-        "target_create": url_for("creative_target_create", asset_id=asset.id), "autopilot_new": url_for("autopilot_new"),
+        "target_create": url_for("creative_target_create", asset_id=asset.id) if meta_api.ads_management_enabled() else None, "autopilot_new": url_for("autopilot_new"),
         "carousel_create": url_for("creative_carousel_create"),
     }
     carousel = creative_carousel.info(asset)
