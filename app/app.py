@@ -617,6 +617,8 @@ def _is_ads_management_endpoint(endpoint: "str | None") -> bool:
 def _block_ads_management_pages():
     if meta_api.ads_management_enabled() or not _is_ads_management_endpoint(request.endpoint):
         return None
+    if not current_user.is_authenticated:
+        return None  # kirmagan mehmonni `login_required` login sahifasiga yuboradi
     msg = lang_module.translate("common.ads_management_disabled", getattr(g, "lang", lang_module.DEFAULT_LANG))
     if request.path.startswith("/avtopilot/api/") or request.accept_mimetypes.best == "application/json" or request.is_json:
         return jsonify({"ok": False, "error": msg, "error_code": "ads_management_disabled"}), 403
